@@ -3,7 +3,7 @@ version: '3.8'
 services:
   ocr-enhance:
     build: .
-    image: ocr-enhance:latest
+    image: ocr-enhance:1.0.0
     container_name: ocr-enhance
     ports:
       - "8787:8787"

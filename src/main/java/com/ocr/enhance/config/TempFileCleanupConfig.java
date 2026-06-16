@@ -4,7 +4,6 @@ import com.ocr.enhance.util.ImageUtil;
 import com.ocr.enhance.util.IpLimitUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -26,9 +25,6 @@ public class TempFileCleanupConfig {
 
     @Autowired
     private IpLimitUtil ipLimitUtil;
-
-    @Value("${image.temp-cleanup-interval:30}")
-    private int cleanupIntervalMinutes;
 
     /**
      * JVM关闭钩子 - 兜底清理临时目录残留图片

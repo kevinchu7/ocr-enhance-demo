@@ -500,6 +500,41 @@
         body.dark-theme .custom-toast.error { background: #3a1a1a; color: #fc8181; border-color: #5a2f2f; }
         body.dark-theme .custom-toast.warning { background: #3a3010; color: #f6e05e; border-color: #5a4a20; }
 
+        /* ==================== 图片放大灯箱 ==================== */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 10001;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+        .lightbox.show { display: flex; }
+        .lightbox img {
+            max-width: 95vw;
+            max-height: 95vh;
+            object-fit: contain;
+            border-radius: 4px;
+            cursor: default;
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 28px;
+            color: #ccc;
+            font-size: 36px;
+            cursor: pointer;
+            z-index: 10002;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .lightbox-close:hover { color: #fff; }
+        @media (max-width: 767px) {
+            .lightbox-close { top: 12px; right: 16px; font-size: 28px; }
+        }
+
         /* ==================== 响应式布局 ==================== */
         @media (min-width: 1200px) {
             .results-panel { width: 100%; }
@@ -519,6 +554,7 @@
             .btn-submit { flex: 1; min-width: 0; }
             .btn-clear { padding: 10px 14px; }
             .url-input-row { flex-direction: column; }
+            .url-input-row input { width: 100%; box-sizing: border-box; }
             .tab-btn { font-size: 13px; padding: 8px 12px; }
             .card-header { padding: 10px 14px; }
             .card-body { padding: 12px 14px; }
@@ -576,7 +612,7 @@
         <!-- URL输入面板 -->
         <div class="tab-panel" id="panel-url">
             <div class="url-input-row">
-                <input type="text" id="imgUrlInput" placeholder="请输入外网图片HTTP/HTTPS链接...">
+                <input type="text" id="imgUrlInput" placeholder="请输入图片URL（https://...）">
             </div>
         </div>
 
@@ -666,6 +702,12 @@
 <!-- Toast -->
 <div class="custom-toast" id="customToast"></div>
 
+<!-- 图片放大灯箱 -->
+<div class="lightbox" id="lightbox">
+    <span class="lightbox-close" id="lightboxClose">✕</span>
+    <img id="lightboxImg" src="" alt="预览大图">
+</div>
+
 <script>
 (function() {
     'use strict';
@@ -685,12 +727,14 @@
         searchHint: $('#searchHint'),
         textSummary: $('#textSummary'), textFixText: $('#textFixText'), textRawText: $('#textRawText'),
         keywordTags: $('#keywordTags'), themeToggle: $('#themeToggle'), customToast: $('#customToast'),
-        btnExportMd: $('#btnExportMd'), btnExportDoc: $('#btnExportDoc')
+        btnExportMd: $('#btnExportMd'), btnExportDoc: $('#btnExportDoc'),
+        lightbox: $('#lightbox'), lightboxImg: $('#lightboxImg')
     };
 
     // ==================== 状态管理 ====================
     let state = {
         imageData: null,        // { base64, format, fileName }
+        originalBase64: null,   // 本地原图高清 base64，灯箱优先用
         ocrResult: null,        // { rawText, fixText, summary, top5Keyword, imgPreview }
         isProcessing: false,
         searchKeyword: '',
@@ -760,6 +804,7 @@
                 format: file.type || 'image/' + ext.replace('.', ''),
                 fileName: fname
             };
+            state.originalBase64 = e.target.result;  // 保留原图供灯箱放大
             showImagePreview(e.target.result);
             // 隐藏上传切换标签，一次只允许处理一张图（面板保持可见以展示预览）
             dom.tabButtons.style.display = 'none';
@@ -781,10 +826,29 @@
         // 不再提前展示结果区，等OCR完成后由renderResults控制
     }
 
+    // 图片放大灯箱
+    function openLightbox(src) {
+        // 优先用本地原图（高清），没有则用当前预览图
+        dom.lightboxImg.src = state.originalBase64 || src;
+        dom.lightbox.classList.add('show');
+    }
+    function closeLightbox() {
+        dom.lightbox.classList.remove('show');
+        dom.lightboxImg.src = '';
+    }
+    dom.lightbox.addEventListener('click', function(e) {
+        if (e.target === dom.lightbox || e.target === dom.lightboxImg) closeLightbox();
+    });
+    document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+
     function initUpload() {
-        // 点击上传：直接触发文件选择框
+        // 点击上传区：有图放大，无图选择文件
         dom.uploadZone.addEventListener('click', function(e) {
             e.stopPropagation();
+            if (dom.uploadZone.classList.contains('has-image')) {
+                openLightbox(dom.uploadZonePreview.src);
+                return;
+            }
             dom.fileInput.click();
         });
         dom.fileInput.addEventListener('change', function(e) {
@@ -793,15 +857,17 @@
             }
         });
 
-        // 拖拽上传：完整事件处理（用计数器避免子元素干扰）
+        // 拖拽上传：有图时禁用
         var dragCounter = 0;
         dom.uploadZone.addEventListener('dragenter', function(e) {
+            if (dom.uploadZone.classList.contains('has-image')) return;
             e.preventDefault();
             e.stopPropagation();
             dragCounter++;
             dom.uploadZone.classList.add('drag-over');
         });
         dom.uploadZone.addEventListener('dragover', function(e) {
+            if (dom.uploadZone.classList.contains('has-image')) return;
             e.preventDefault();
             e.stopPropagation();
         });
@@ -815,6 +881,7 @@
             }
         });
         dom.uploadZone.addEventListener('drop', function(e) {
+            if (dom.uploadZone.classList.contains('has-image')) return;
             e.preventDefault();
             e.stopPropagation();
             dragCounter = 0;
@@ -826,8 +893,9 @@
         document.addEventListener('dragover', function(e) { e.preventDefault(); });
         document.addEventListener('drop', function(e) { e.preventDefault(); });
 
-        // 粘贴上传
+        // 粘贴上传（有图时禁用）
         document.addEventListener('paste', function(e) {
+            if (dom.uploadZone.classList.contains('has-image')) return;
             var items = e.clipboardData && e.clipboardData.items;
             if (!items) return;
             for (var i = 0; i < items.length; i++) {
@@ -1201,6 +1269,7 @@
     // ==================== 清空功能 ====================
     function clearAll() {
         state.imageData = null;
+        state.originalBase64 = null;
         state.ocrResult = null;
         state.searchKeyword = '';
         state.caseSensitive = false;
@@ -1211,12 +1280,12 @@
         dom.uploadZonePreview.src = '';
         dom.uploadZonePreview.style.display = 'none';
         dom.uploadZone.classList.remove('has-image');
-        // 恢复上传控件
+        // 恢复上传控件（保持当前 tab 不变，不强制切换）
         dom.tabButtons.style.display = '';
-        document.querySelector('.tab-btn[data-tab="upload"]').classList.add('active');
-        document.querySelector('.tab-btn[data-tab="url"]').classList.remove('active');
-        document.getElementById('panel-upload').classList.add('active');
-        document.getElementById('panel-url').classList.remove('active');
+        if (!document.getElementById('panel-upload').classList.contains('active') &&
+            !document.getElementById('panel-url').classList.contains('active')) {
+            document.getElementById('panel-upload').classList.add('active');
+        }
         // 隐藏结果区
         dom.contentArea.style.display = 'none';
         dom.textSummary.textContent = '';

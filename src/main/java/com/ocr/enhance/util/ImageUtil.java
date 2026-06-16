@@ -6,16 +6,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.ConvolveOp;
 import java.awt.image.Kernel;
 import java.io.*;
 import java.net.*;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
@@ -213,118 +209,15 @@ public class ImageUtil {
     }
 
     /**
-     * 检测并扶正歪斜图片（基于文本行投影的简单扶正）
-     * 计算最佳倾斜角度（-5到5度范围内），然后旋转校正
-     */
-    public BufferedImage deskew(BufferedImage image) {
-        int width = image.getWidth();
-        int height = image.getHeight();
-
-        // 转灰度图
-        BufferedImage grayImage = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
-        Graphics2D g2d = grayImage.createGraphics();
-        g2d.drawImage(image, 0, 0, null);
-        g2d.dispose();
-
-        // 在-5到5度范围内搜索最佳角度
-        double bestAngle = 0;
-        double maxVariance = 0;
-
-        for (double angle = -5.0; angle <= 5.0; angle += 0.5) {
-            double variance = computeProjectionVariance(grayImage, angle);
-            if (variance > maxVariance) {
-                maxVariance = variance;
-                bestAngle = angle;
-            }
-        }
-
-        log.debug("检测到倾斜角度: {:.2f}度", bestAngle);
-
-        // 如果倾斜角度小于0.2度，不处理
-        if (Math.abs(bestAngle) < 0.2) {
-            return image;
-        }
-
-        // 旋转校正
-        double radians = Math.toRadians(bestAngle);
-        double sin = Math.abs(Math.sin(radians));
-        double cos = Math.abs(Math.cos(radians));
-        int newWidth = (int) Math.floor(width * cos + height * sin);
-        int newHeight = (int) Math.floor(height * cos + width * sin);
-
-        BufferedImage rotated = new BufferedImage(newWidth, newHeight, image.getType());
-        Graphics2D g = rotated.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        AffineTransform at = new AffineTransform();
-        at.translate((newWidth - width) / 2.0, (newHeight - height) / 2.0);
-        at.rotate(radians, width / 2.0, height / 2.0);
-        g.drawRenderedImage(image, at);
-        g.dispose();
-
-        log.info("图片扶正完成: 倾斜{}度已校正", String.format("%.1f", bestAngle));
-        return rotated;
-    }
-
-    /**
-     * 计算投影方差（用于检测倾斜角度）
-     */
-    private double computeProjectionVariance(BufferedImage grayImage, double angle) {
-        int width = grayImage.getWidth();
-        int height = grayImage.getHeight();
-        double radians = Math.toRadians(angle);
-        double[] projection = new double[height];
-        int[] counts = new int[height];
-
-        for (int y = 0; y < height; y++) {
-            double sum = 0;
-            int count = 0;
-            for (int x = 0; x < width; x++) {
-                int shiftedX = (int) (x + y * Math.tan(radians));
-                if (shiftedX >= 0 && shiftedX < width) {
-                    int pixel = grayImage.getRGB(shiftedX, y) & 0xFF;
-                    sum += pixel;
-                    count++;
-                }
-            }
-            projection[y] = count > 0 ? sum / count : 0;
-            counts[y] = count;
-        }
-
-        // 计算方差
-        double mean = 0;
-        int totalCount = 0;
-        for (int i = 0; i < height; i++) {
-            mean += projection[i] * counts[i];
-            totalCount += counts[i];
-        }
-        mean /= totalCount;
-
-        double variance = 0;
-        for (int i = 0; i < height; i++) {
-            if (counts[i] > 0) {
-                variance += Math.pow(projection[i] - mean, 2) * counts[i];
-            }
-        }
-        return variance / totalCount;
-    }
-
-    /**
-     * 图片增强处理：降噪 + 扶正（无损处理，提升OCR识别率）
+     * 图片增强处理：轻量降噪（提升OCR识别率）
      */
     public BufferedImage enhanceImage(BufferedImage image) {
-        BufferedImage result = image;
         try {
-            result = deskew(result);
-        } catch (Exception e) {
-            log.warn("图片扶正失败，使用原图", e);
-        }
-        try {
-            result = denoise(result);
+            return denoise(image);
         } catch (Exception e) {
             log.warn("图片降噪失败，使用原图", e);
+            return image;
         }
-        return result;
     }
 
     /**

@@ -4,7 +4,7 @@ server:
 # ==================== 日志 ====================
 logging:
   file:
-    path: ${LOGGING_PATH:/app/logs}
+    name: /app/logs/app.log
 
 # ==================== 腾讯云OCR配置 ====================
 tencent:

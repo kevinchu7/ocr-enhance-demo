@@ -9,7 +9,7 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-IMAGE_NAME="ocr-enhance:latest"
+IMAGE_NAME="ocr-enhance:1.0.0"
 CONTAINER_NAME="ocr-enhance"
 PORT=8787
 
