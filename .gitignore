@@ -1,0 +1,37 @@
+# Maven
+target/
+*.jar
+*.war
+!mvnw
+!mvnw.cmd
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Claude
+.claude/
+
+# Logs
+*.log
+logs/
+
+# Build distribution
+# build/.env 含密钥，真实部署前务必填入值，注意不要提交！
+#build/.env
+build/logs/
+
+# Temp
+*.tmp
+*.temp

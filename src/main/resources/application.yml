@@ -1,0 +1,45 @@
+server:
+  port: ${SERVER_PORT:8787}
+
+# ==================== 日志 ====================
+logging:
+  file:
+    path: ${LOGGING_PATH:/app/logs}
+
+# ==================== 腾讯云OCR配置 ====================
+tencent:
+  ocr:
+    secret-id: ${TENCENT_SECRET_ID:}
+    secret-key: ${TENCENT_SECRET_KEY:}
+    region: ${TENCENT_REGION:ap-guangzhou}
+    timeout: ${TENCENT_OCR_TIMEOUT:30}
+
+# ==================== DeepSeek大模型配置 ====================
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  api-url: ${DEEPSEEK_API_URL:https://api.deepseek.com/v1/chat/completions}
+  timeout: ${DEEPSEEK_TIMEOUT:90}
+
+# ==================== 文件上传限制 ====================
+spring:
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${MAX_FILE_SIZE:8MB}
+      max-request-size: ${MAX_FILE_SIZE:8MB}
+
+# ==================== 限流配置 ====================
+rate-limit:
+  max-concurrent: ${RATE_LIMIT_CONCURRENT:5}
+  per-minute: ${RATE_LIMIT_PER_MINUTE:3}
+  per-day: ${RATE_LIMIT_PER_DAY:30}
+  dedup-window: 5
+
+# ==================== 图片处理配置 ====================
+image:
+  allowed-formats: jpg,jpeg,png
+  max-size: 8388608
+  compress-max-width: ${IMAGE_COMPRESS_MAX_WIDTH:1920}
+  compress-max-height: ${IMAGE_COMPRESS_MAX_WIDTH:1920}
+  compress-quality: ${IMAGE_COMPRESS_QUALITY:0.85}
+  temp-cleanup-interval: 30

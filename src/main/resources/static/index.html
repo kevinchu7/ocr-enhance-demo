@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><text y='1em' font-size='110' text-anchor='middle' x='64'>🔍</text></svg>">
+    <title>OCR文本识别增强工具Demo</title>
+    <!-- LayUI 2.x 本地依赖 -->
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <script src="/layui/layui.js"></script>
+    <style>
+        /* ==================== CSS变量 - 浅色/深色主题 ==================== */
+        :root {
+            --bg-primary: #f5f6fa;
+            --bg-card: #ffffff;
+            --bg-input: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #606266;
+            --text-muted: #909399;
+            --border-color: #e8ecf1;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+            --color-accent: #4e6ef2;
+            --color-accent-hover: #3a56d4;
+            --color-success: #52c41a;
+            --color-warning: #faad14;
+            --color-danger: #ff4d4f;
+            --card-header-bg: #fafbfc;
+            --highlight-bg: #fff3cd;
+            --highlight-text: #856404;
+            --tag-bg: #eef0ff;
+            --tag-text: #4e6ef2;
+            --tag-border: #d4d9ff;
+            --divider-color: #eef0f4;
+            --loading-overlay: rgba(255,255,255,0.85);
+        }
+        body.dark-theme {
+            --bg-primary: #1a1d2e;
+            --bg-card: #252840;
+            --bg-input: #2a2d45;
+            --text-primary: #e8eaed;
+            --text-secondary: #b0b5c0;
+            --text-muted: #7a7f8e;
+            --border-color: #363a55;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.20);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.30);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.40);
+            --color-accent: #6c82fa;
+            --color-accent-hover: #5a6de0;
+            --card-header-bg: #2a2d48;
+            --highlight-bg: #4a3f1a;
+            --highlight-text: #ffd666;
+            --tag-bg: #2a2d55;
+            --tag-text: #8c9aff;
+            --tag-border: #3d4280;
+            --divider-color: #333655;
+            --loading-overlay: rgba(26,29,46,0.85);
+        }
+
+        /* ==================== 全局基础样式 ==================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { overflow-x: hidden; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ==================== 顶部导航栏 ==================== */
+        .app-header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .app-logo {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .app-logo .logo-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, #4e6ef2, #6c82fa);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 16px;
+        }
+        .theme-toggle {
+            cursor: pointer;
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s;
+            user-select: none;
+        }
+        .theme-toggle:hover { border-color: var(--color-accent); transform: rotate(20deg); }
+
+        /* ==================== 主容器 ==================== */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px;
+        }
+
+        /* ==================== 操作区 ==================== */
+        .operation-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .tab-buttons { display: flex; gap: 0; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1;
+            padding: 10px 20px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.25s;
+            text-align: center;
+        }
+        .tab-btn:first-child { border-radius: 8px 0 0 8px; }
+        .tab-btn:last-child { border-radius: 0 8px 8px 0; }
+        .tab-btn.active {
+            background: var(--color-accent);
+            color: #fff;
+            border-color: var(--color-accent);
+            font-weight: 600;
+        }
+        .tab-btn:hover:not(.active) { border-color: var(--color-accent); color: var(--color-accent); }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg-input);
+            position: relative;
+        }
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--color-accent);
+            background: var(--tag-bg);
+        }
+        .upload-zone .upload-icon { font-size: 48px; color: var(--color-accent); margin-bottom: 12px; }
+        .upload-zone .upload-text { color: var(--text-secondary); font-size: 14px; }
+        .upload-zone .upload-hint { color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+        .upload-zone input[type="file"] { display: none; }
+        /* 上传后预览态 */
+        .upload-zone.has-image {
+            border-style: solid;
+            border-color: var(--border-color);
+            padding: 12px;
+            cursor: default;
+            background: transparent;
+        }
+        .upload-zone.has-image:hover {
+            border-color: var(--border-color);
+            background: transparent;
+        }
+        #uploadZonePreview {
+            max-width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .url-input-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .url-input-row input {
+            flex: 1;
+            height: 44px;
+            padding: 0 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .url-input-row input:focus { border-color: var(--color-accent); }
+
+        .action-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            align-items: center;
+        }
+        .btn-submit {
+            padding: 10px 28px;
+            background: linear-gradient(135deg, #4e6ef2, #5c7cfa);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 0.5px;
+            min-width: 120px;
+        }
+        .btn-submit:hover:not(:disabled) { background: linear-gradient(135deg, #3a56d4, #4a64e0); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(78,110,242,0.35); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-clear {
+            padding: 10px 20px;
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-clear:hover { border-color: var(--color-danger); color: var(--color-danger); }
+
+        /* ==================== 内容区 ==================== */
+        .content-area {
+            display: block;
+        }
+
+        .results-panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ==================== 结果卡片 ==================== */
+        .result-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s;
+            overflow: hidden;
+        }
+        .result-card:hover { box-shadow: var(--shadow-lg); }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            background: var(--card-header-bg);
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .card-header:hover { opacity: 0.9; }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title .card-icon { font-size: 18px; }
+        .card-actions { display: flex; gap: 8px; align-items: center; }
+        .card-collapse-icon {
+            font-size: 12px;
+            color: var(--text-muted);
+            transition: transform 0.3s;
+        }
+        .card-collapse-icon.collapsed { transform: rotate(-90deg); }
+        .card-body {
+            padding: 16px 20px;
+            max-height: 500px;
+            overflow-y: auto;
+            transition: all 0.3s;
+        }
+        .card-body.collapsed { max-height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+        .card-body .text-content {
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        .card-body .text-content mark {
+            background: var(--highlight-bg);
+            color: var(--highlight-text);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-weight: 500;
+        }
+        .card-body .text-content mark.match-exact {
+            background: #ffc107;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .btn-copy {
+            padding: 6px 14px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .btn-copy:hover { border-color: var(--color-accent); color: var(--color-accent); }
+        .btn-copy.copied { border-color: var(--color-success); color: var(--color-success); }
+
+        /* ==================== 关键词标签 ==================== */
+        .keyword-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .keyword-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--tag-bg);
+            color: var(--tag-text);
+            border: 1px solid var(--tag-border);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .keyword-tag:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+        .keyword-tag .kw-rank {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: var(--color-accent);
+            color: #fff;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        .keyword-tag .kw-count {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* ==================== 搜索栏 ==================== */
+        .search-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            padding: 12px 20px;
+            transition: all 0.3s;
+        }
+        .search-bar input {
+            flex: 1;
+            height: 38px;
+            padding: 0 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-bar input:focus { border-color: var(--color-accent); }
+        .search-bar .btn-search {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .search-bar .btn-search:hover { border-color: var(--color-accent); color: var(--color-accent); }
+        .search-bar .btn-search.active { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
+        .search-bar .search-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* ==================== 导出按钮区 ==================== */
+        .export-section {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s;
+        }
+        .btn-export {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-export:hover { border-color: var(--color-accent); color: var(--color-accent); transform: translateY(-1px); }
+        .btn-export.md-export:hover { border-color: #4e6ef2; color: #4e6ef2; }
+        .btn-export.doc-export:hover { border-color: #2b579a; color: #2b579a; }
+
+        /* ==================== 加载遮罩 ==================== */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--loading-overlay);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .loading-overlay.show { display: flex; }
+        .loading-spinner {
+            width: 48px; height: 48px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--color-accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: var(--text-secondary); font-size: 14px; }
+
+        /* ==================== Toast提示 ==================== */
+        .custom-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .custom-toast.show { opacity: 1; }
+        .custom-toast.success { background: #f0fff4; color: #38a169; border: 1px solid #c6f6d5; }
+        .custom-toast.error { background: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }
+        .custom-toast.warning { background: #fffbeb; color: #d69e2e; border: 1px solid #fefcbf; }
+        body.dark-theme .custom-toast.success { background: #1a3a2a; color: #68d391; border-color: #2f5a3f; }
+        body.dark-theme .custom-toast.error { background: #3a1a1a; color: #fc8181; border-color: #5a2f2f; }
+        body.dark-theme .custom-toast.warning { background: #3a3010; color: #f6e05e; border-color: #5a4a20; }
+
+        /* ==================== 响应式布局 ==================== */
+        @media (min-width: 1200px) {
+            .results-panel { width: 100%; }
+        }
+        @media (min-width: 768px) and (max-width: 1199px) {
+            .results-panel { width: 100%; }
+            .action-row { flex-wrap: wrap; }
+        }
+        @media (max-width: 767px) {
+            .app-header { padding: 0 12px; height: 48px; }
+            .app-logo { font-size: 15px; gap: 6px; }
+            .app-logo .logo-icon { width: 26px; height: 26px; font-size: 13px; }
+            .main-container { padding: 12px; }
+            .operation-section { padding: 16px; }
+            .results-panel { width: 100%; gap: 10px; }
+            .action-row { flex-wrap: wrap; }
+            .btn-submit { flex: 1; min-width: 0; }
+            .btn-clear { padding: 10px 14px; }
+            .url-input-row { flex-direction: column; }
+            .tab-btn { font-size: 13px; padding: 8px 12px; }
+            .card-header { padding: 10px 14px; }
+            .card-body { padding: 12px 14px; }
+            .search-bar { flex-wrap: wrap; padding: 10px 14px; }
+            .search-bar input { flex: 1 1 100%; }
+            .export-section { flex-direction: column; }
+            .btn-export { justify-content: center; }
+            .upload-zone { padding: 24px 16px; }
+            .upload-zone.has-image { padding: 8px; }
+            .upload-zone .upload-icon { font-size: 36px; }
+            #uploadZonePreview { max-height: 250px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== 顶部导航栏 ==================== -->
+<div class="app-header">
+    <div class="app-logo">
+        <div class="logo-icon">OCR</div>
+        <span>OCR文本识别增强工具Demo</span>
+    </div>
+    <div class="theme-toggle" id="themeToggle" title="切换深色/浅色主题">🌙</div>
+</div>
+
+<!-- ==================== 加载遮罩 ==================== -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">AI正在识别分析中，请稍候...</div>
+</div>
+
+<!-- ==================== 主容器 ==================== -->
+<div class="main-container">
+
+    <!-- 操作区 -->
+    <div class="operation-section">
+        <div class="tab-buttons">
+            <div class="tab-btn active" data-tab="upload">📁 本地上传图片</div>
+            <div class="tab-btn" data-tab="url">🔗 输入外网图片URL</div>
+        </div>
+
+        <!-- 本地上传面板 -->
+        <div class="tab-panel active" id="panel-upload">
+            <div class="upload-zone" id="uploadZone">
+                <div id="uploadPrompts">
+                    <div class="upload-icon">🖼️</div>
+                    <div class="upload-text">点击上传图片 或 拖拽图片到此处</div>
+                    <div class="upload-hint">支持 Ctrl+V 粘贴图片 | 格式: JPG/PNG/JPEG | 大小≤8MB</div>
+                </div>
+                <img id="uploadZonePreview" src="" alt="预览图片" style="display:none;">
+                <input type="file" id="fileInput" accept="image/jpeg,image/png,image/jpg">
+            </div>
+        </div>
+
+        <!-- URL输入面板 -->
+        <div class="tab-panel" id="panel-url">
+            <div class="url-input-row">
+                <input type="text" id="imgUrlInput" placeholder="请输入外网图片HTTP/HTTPS链接...">
+            </div>
+        </div>
+
+        <div class="action-row">
+            <button class="btn-submit" id="btnSubmit" disabled>🔍 开始识别</button>
+            <button class="btn-clear" id="btnClear">🗑️ 一键清空</button>
+        </div>
+    </div>
+
+    <!-- 内容区（仅结果，无预览面板） -->
+    <div class="content-area" id="contentArea" style="display:none;">
+        <div class="results-panel">
+            <!-- 搜索栏 -->
+            <div class="search-bar" id="searchBar">
+                <input type="text" id="searchInput" placeholder="输入关键词检索（支持大小写精准匹配）...">
+                <button class="btn-search" id="btnSearch">🔍 检索</button>
+                <button class="btn-search" id="btnCaseSensitive" title="大小写精准匹配">Aa</button>
+                <button class="btn-search" id="btnCancelHighlight" style="display:none;">✕ 取消高亮</button>
+                <span class="search-hint" id="searchHint"></span>
+            </div>
+
+            <!-- 卡片1: AI内容摘要 -->
+            <div class="result-card" id="cardSummary">
+                <div class="card-header" data-card="summary">
+                    <span class="card-title"><span class="card-icon">📝</span>AI内容摘要</span>
+                    <div class="card-actions">
+                        <button class="btn-copy" data-copy="summary">📋 复制摘要</button>
+                        <span class="card-collapse-icon">▼</span>
+                    </div>
+                </div>
+                <div class="card-body" id="bodySummary">
+                    <div class="text-content" id="textSummary"></div>
+                </div>
+            </div>
+
+            <!-- 卡片2: 纠错后可复制文本 -->
+            <div class="result-card" id="cardFixText">
+                <div class="card-header" data-card="fixText">
+                    <span class="card-title"><span class="card-icon">✨</span>AI纠错优化后全文</span>
+                    <div class="card-actions">
+                        <button class="btn-copy" data-copy="fixText">📋 复制全文</button>
+                        <span class="card-collapse-icon">▼</span>
+                    </div>
+                </div>
+                <div class="card-body" id="bodyFixText">
+                    <div class="text-content" id="textFixText"></div>
+                </div>
+            </div>
+
+            <!-- 卡片3: 原始OCR识别文本 -->
+            <div class="result-card" id="cardRawText">
+                <div class="card-header" data-card="rawText">
+                    <span class="card-title"><span class="card-icon">📄</span>原始OCR识别文本（仅供参考）</span>
+                    <div class="card-actions">
+                        <button class="btn-copy" data-copy="rawText">📋 复制原文</button>
+                        <span class="card-collapse-icon">▼</span>
+                    </div>
+                </div>
+                <div class="card-body" id="bodyRawText">
+                    <div class="text-content" id="textRawText"></div>
+                </div>
+            </div>
+
+            <!-- 卡片4: TOP5高频关键词 -->
+            <div class="result-card" id="cardKeywords">
+                <div class="card-header" data-card="keywords">
+                    <span class="card-title"><span class="card-icon">🏷️</span>全文TOP5高频关键词</span>
+                    <div class="card-actions">
+                        <button class="btn-copy" data-copy="keywords">📋 复制全部</button>
+                        <span class="card-collapse-icon">▼</span>
+                    </div>
+                </div>
+                <div class="card-body" id="bodyKeywords">
+                    <div class="keyword-tags" id="keywordTags"></div>
+                </div>
+            </div>
+
+            <!-- 导出按钮区 -->
+            <div class="export-section">
+                <button class="btn-export md-export" id="btnExportMd">📥 导出Markdown报表</button>
+                <button class="btn-export doc-export" id="btnExportDoc">📄 导出Word(.doc)报表</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="custom-toast" id="customToast"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ==================== DOM引用 ====================
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+
+    const dom = {
+        uploadZone: $('#uploadZone'), uploadPrompts: $('#uploadPrompts'),
+        uploadZonePreview: $('#uploadZonePreview'), fileInput: $('#fileInput'),
+        imgUrlInput: $('#imgUrlInput'), tabButtons: $('.tab-buttons'),
+        btnSubmit: $('#btnSubmit'), btnClear: $('#btnClear'),
+        contentArea: $('#contentArea'), loadingOverlay: $('#loadingOverlay'),
+        searchInput: $('#searchInput'), btnSearch: $('#btnSearch'),
+        btnCaseSensitive: $('#btnCaseSensitive'), btnCancelHighlight: $('#btnCancelHighlight'),
+        searchHint: $('#searchHint'),
+        textSummary: $('#textSummary'), textFixText: $('#textFixText'), textRawText: $('#textRawText'),
+        keywordTags: $('#keywordTags'), themeToggle: $('#themeToggle'), customToast: $('#customToast'),
+        btnExportMd: $('#btnExportMd'), btnExportDoc: $('#btnExportDoc')
+    };
+
+    // ==================== 状态管理 ====================
+    let state = {
+        imageData: null,        // { base64, format, fileName }
+        ocrResult: null,        // { rawText, fixText, summary, top5Keyword, imgPreview }
+        isProcessing: false,
+        searchKeyword: '',
+        caseSensitive: false,
+        requestStartTime: 0
+    };
+
+    // ==================== Toast提示 ====================
+    function showToast(msg, type) {
+        const t = dom.customToast;
+        t.textContent = msg;
+        t.className = 'custom-toast ' + (type || 'success') + ' show';
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => { t.classList.remove('show'); }, 2500);
+    }
+
+    // ==================== Loading控制 ====================
+    function showLoading() { dom.loadingOverlay.classList.add('show'); dom.btnSubmit.disabled = true; }
+    function hideLoading() { dom.loadingOverlay.classList.remove('show'); dom.btnSubmit.disabled = false; }
+
+    // ==================== 主题切换 ====================
+    function initTheme() {
+        const saved = localStorage.getItem('ocr_theme');
+        if (saved === 'dark') {
+            document.body.classList.add('dark-theme');
+            dom.themeToggle.textContent = '☀️';
+        }
+        dom.themeToggle.addEventListener('click', () => {
+            const isDark = document.body.classList.toggle('dark-theme');
+            dom.themeToggle.textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('ocr_theme', isDark ? 'dark' : 'light');
+        });
+    }
+
+    // ==================== Tab切换 ====================
+    function initTabs() {
+        const tabs = $$('.tab-btn');
+        tabs.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabs.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const target = btn.dataset.tab;
+                $('#panel-upload').classList.toggle('active', target === 'upload');
+                $('#panel-url').classList.toggle('active', target === 'url');
+                updateSubmitButton();
+            });
+        });
+    }
+
+    // ==================== 图片上传处理 ====================
+    function validateAndLoadImage(file) {
+        // 基于扩展名校验格式（MIME type可能因浏览器而异）
+        var fname = file.name || 'unknown';
+        var ext = '.' + fname.split('.').pop().toLowerCase();
+        var allowedExt = ['.jpg', '.jpeg', '.png'];
+        if (allowedExt.indexOf(ext) === -1) {
+            showToast('图片格式仅支持JPG/PNG/JPEG', 'error');
+            return false;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            showToast('图片超过8MB，将自动压缩处理...', 'warning');
+        }
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            state.imageData = {
+                base64: e.target.result,
+                format: file.type || 'image/' + ext.replace('.', ''),
+                fileName: fname
+            };
+            showImagePreview(e.target.result);
+            // 隐藏上传切换标签，一次只允许处理一张图（面板保持可见以展示预览）
+            dom.tabButtons.style.display = 'none';
+            updateSubmitButton();
+        };
+        reader.onerror = function() {
+            showToast('图片读取失败，请重试', 'error');
+        };
+        reader.readAsDataURL(file);
+        return true;
+    }
+
+    function showImagePreview(src) {
+        // 隐藏上传提示，在虚线框区域展示预览图
+        dom.uploadPrompts.style.display = 'none';
+        dom.uploadZonePreview.src = src;
+        dom.uploadZonePreview.style.display = 'block';
+        dom.uploadZone.classList.add('has-image');
+        // 不再提前展示结果区，等OCR完成后由renderResults控制
+    }
+
+    function initUpload() {
+        // 点击上传：直接触发文件选择框
+        dom.uploadZone.addEventListener('click', function(e) {
+            e.stopPropagation();
+            dom.fileInput.click();
+        });
+        dom.fileInput.addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                validateAndLoadImage(e.target.files[0]);
+            }
+        });
+
+        // 拖拽上传：完整事件处理（用计数器避免子元素干扰）
+        var dragCounter = 0;
+        dom.uploadZone.addEventListener('dragenter', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragCounter++;
+            dom.uploadZone.classList.add('drag-over');
+        });
+        dom.uploadZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        dom.uploadZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragCounter--;
+            if (dragCounter <= 0) {
+                dragCounter = 0;
+                dom.uploadZone.classList.remove('drag-over');
+            }
+        });
+        dom.uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragCounter = 0;
+            dom.uploadZone.classList.remove('drag-over');
+            var files = e.dataTransfer.files;
+            if (files && files[0]) validateAndLoadImage(files[0]);
+        });
+        // 防止拖到页面空白区域时浏览器直接打开文件
+        document.addEventListener('dragover', function(e) { e.preventDefault(); });
+        document.addEventListener('drop', function(e) { e.preventDefault(); });
+
+        // 粘贴上传
+        document.addEventListener('paste', function(e) {
+            var items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (var i = 0; i < items.length; i++) {
+                var item = items[i];
+                if (item.type.indexOf('image/') === 0) {
+                    e.preventDefault();
+                    var file = item.getAsFile();
+                    validateAndLoadImage(file);
+                    // 切换到上传tab
+                    var tabs = document.querySelectorAll('.tab-btn');
+                    if (tabs[0]) tabs[0].click();
+                    break;
+                }
+            }
+        });
+
+        // URL输入变化
+        dom.imgUrlInput.addEventListener('input', updateSubmitButton);
+    }
+
+    function updateSubmitButton() {
+        const activeTab = document.querySelector('.tab-btn.active');
+        let hasInput = false;
+        if (activeTab && activeTab.dataset.tab === 'upload') {
+            hasInput = !!state.imageData;
+        } else {
+            hasInput = !!(dom.imgUrlInput.value.trim());
+        }
+        dom.btnSubmit.disabled = !hasInput || state.isProcessing;
+    }
+
+    // ==================== 提交处理 ====================
+    async function handleSubmit() {
+        if (state.isProcessing) return;
+
+        // 前端校验
+        const activeTab = document.querySelector('.tab-btn.active');
+        if (activeTab && activeTab.dataset.tab === 'upload') {
+            if (!state.imageData) {
+                showToast('请上传图片或填写合法图片链接', 'error');
+                return;
+            }
+            // 前端格式校验
+            const ext = state.imageData.fileName.split('.').pop().toLowerCase();
+            if (!['jpg', 'jpeg', 'png'].includes(ext)) {
+                showToast('图片格式仅支持JPG/PNG/JPEG', 'error');
+                return;
+            }
+        } else {
+            const url = dom.imgUrlInput.value.trim();
+            if (!url) {
+                showToast('请上传图片或填写合法图片链接', 'error');
+                return;
+            }
+            if (!/^https?:\/\/.+/.test(url)) {
+                showToast('请输入合法的HTTP/HTTPS图片链接', 'error');
+                return;
+            }
+        }
+
+        state.isProcessing = true;
+        state.requestStartTime = Date.now();
+        showLoading();
+
+        try {
+            const formData = new FormData();
+            if (activeTab && activeTab.dataset.tab === 'upload') {
+                // 将base64转为blob
+                const resp = await fetch(state.imageData.base64);
+                const blob = await resp.blob();
+                formData.append('file', blob, state.imageData.fileName || 'image.png');
+            } else {
+                formData.append('imgUrl', dom.imgUrlInput.value.trim());
+            }
+
+            const response = await fetch('/api/ocr/process', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.code === 429) {
+                showToast(result.msg, 'error');
+                return;
+            }
+            if (result.code === 500) {
+                showToast(result.msg || '处理失败，请重试', 'error');
+                return;
+            }
+            if (result.code === 200 && result.data) {
+                state.ocrResult = result.data;
+                renderResults(result.data);
+                showToast('识别完成！', 'success');
+            } else {
+                showToast(result.msg || '未知错误', 'error');
+            }
+        } catch (err) {
+            console.error('OCR请求失败:', err);
+            showToast('网络请求失败，请检查网络连接后重试', 'error');
+        } finally {
+            state.isProcessing = false;
+            hideLoading();
+            updateSubmitButton();
+        }
+    }
+
+    // ==================== 结果渲染 ====================
+    function renderResults(data) {
+        // 服务器返回的预览图替换到上传区（确保上传面板可见，URL模式也适用）
+        if (data.imgPreview) {
+            document.getElementById('panel-upload').classList.add('active');
+            document.getElementById('panel-url').classList.remove('active');
+            dom.tabButtons.style.display = 'none';
+            showImagePreview(data.imgPreview);
+        }
+        // 现在才展示结果卡片区
+        dom.contentArea.style.display = 'block';
+        // 卡片1: 摘要
+        dom.textSummary.textContent = data.summary || '（暂无摘要内容）';
+        // 卡片2: 纠错文本
+        dom.textFixText.textContent = data.fixText || '（暂无纠错文本）';
+        // 卡片3: 原始文本
+        dom.textRawText.textContent = data.rawText || '（暂无原始识别文本）';
+        // 卡片4: 关键词
+        renderKeywords(data.top5Keyword || []);
+        // 重置搜索
+        dom.searchInput.value = '';
+        clearHighlights();
+        dom.btnCancelHighlight.style.display = 'none';
+        dom.searchHint.textContent = '';
+        dom.btnCaseSensitive.classList.remove('active');
+        state.caseSensitive = false;
+        state.searchKeyword = '';
+
+        // 自动滚动到结果区
+        dom.contentArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderKeywords(keywords) {
+        dom.keywordTags.innerHTML = '';
+        if (!keywords || keywords.length === 0) {
+            dom.keywordTags.innerHTML = '<span style="color:var(--text-muted);font-size:13px;">暂无关键词数据</span>';
+            return;
+        }
+        const medals = ['🥇', '🥈', '🥉', '', ''];
+        keywords.forEach((kw, i) => {
+            // 解析 "词(次数)" 格式
+            let word = kw, count = '';
+            const match = kw.match(/^(.+?)\((\d+)次\)$/);
+            if (match) { word = match[1]; count = match[2]; }
+            const tag = document.createElement('span');
+            tag.className = 'keyword-tag';
+            var medal = medals[i] || '';
+            tag.innerHTML = '<span class="kw-rank">' + (i+1) + '</span>' +
+                (medal ? medal + ' ' : '') + word +
+                (count ? ' <span class="kw-count">(' + count + '次)</span>' : '');
+            dom.keywordTags.appendChild(tag);
+        });
+    }
+
+    // ==================== 复制功能 ====================
+    function initCopyButtons() {
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-copy]');
+            if (!btn || !state.ocrResult) return;
+            const type = btn.dataset.copy;
+            let text = '';
+            switch(type) {
+                case 'summary': text = state.ocrResult.summary || ''; break;
+                case 'fixText': text = state.ocrResult.fixText || ''; break;
+                case 'rawText': text = state.ocrResult.rawText || ''; break;
+                case 'keywords':
+                    text = (state.ocrResult.top5Keyword || []).map((kw, i) => 'TOP' + (i+1) + ': ' + kw).join('；');
+                    break;
+                case 'all':
+                    text = '【AI内容摘要】\n' + (state.ocrResult.summary || '') +
+                        '\n\n【AI纠错优化后全文】\n' + (state.ocrResult.fixText || '') +
+                        '\n\n【原始OCR识别文本】\n' + (state.ocrResult.rawText || '') +
+                        '\n\n【TOP5关键词】\n' + (state.ocrResult.top5Keyword || []).map((kw,i) => (i+1)+'. '+kw).join('\n');
+                    break;
+            }
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.classList.add('copied');
+                const origText = btn.textContent;
+                btn.textContent = '✅ 复制成功';
+                showToast('文本复制成功', 'success');
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.textContent = origText;
+                }, 2000);
+            } catch(err) {
+                // 降级方案
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed'; ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('文本复制成功', 'success');
+            }
+        });
+    }
+
+    // ==================== 关键词检索 ====================
+    function doSearch() {
+        const keyword = dom.searchInput.value.trim();
+        if (!keyword && !state.searchKeyword) return;
+        state.searchKeyword = keyword;
+        if (!keyword) {
+            clearHighlights();
+            dom.btnCancelHighlight.style.display = 'none';
+            dom.searchHint.textContent = '';
+            return;
+        }
+        let matchCount = 0;
+        ['textSummary', 'textFixText', 'textRawText'].forEach(id => {
+            const el = dom[id];
+            const originalText = state.ocrResult ?
+                (id === 'textSummary' ? state.ocrResult.summary :
+                 id === 'textFixText' ? state.ocrResult.fixText :
+                 state.ocrResult.rawText) : '';
+            if (!originalText) { el.innerHTML = ''; return; }
+            const flags = state.caseSensitive ? 'g' : 'gi';
+            const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp('(' + escaped + ')', flags);
+            const highlighted = originalText.replace(regex, (m) => {
+                matchCount++;
+                return '<mark class="match-exact">' + m + '</mark>';
+            });
+            el.innerHTML = highlighted || originalText;
+        });
+        if (matchCount > 0) {
+            dom.btnCancelHighlight.style.display = 'inline-block';
+            dom.searchHint.textContent = '找到 ' + matchCount + ' 处';
+            dom.searchHint.style.color = 'var(--color-success)';
+        } else {
+            dom.searchHint.textContent = '未匹配到相关关键词';
+            dom.searchHint.style.color = 'var(--color-danger)';
+            dom.btnCancelHighlight.style.display = 'none';
+        }
+    }
+
+    function clearHighlights() {
+        if (state.ocrResult) {
+            dom.textSummary.textContent = state.ocrResult.summary || '';
+            dom.textFixText.textContent = state.ocrResult.fixText || '';
+            dom.textRawText.textContent = state.ocrResult.rawText || '';
+        }
+        dom.searchHint.textContent = '';
+    }
+
+    function initSearch() {
+        dom.btnSearch.addEventListener('click', doSearch);
+        dom.searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+        // 用户修改或删除输入内容时，清除之前的匹配提示
+        dom.searchInput.addEventListener('input', function() {
+            if (dom.searchHint.textContent) {
+                dom.searchHint.textContent = '';
+                dom.btnCancelHighlight.style.display = 'none';
+                clearHighlights();
+            }
+        });
+        dom.btnCaseSensitive.addEventListener('click', () => {
+            state.caseSensitive = !state.caseSensitive;
+            dom.btnCaseSensitive.classList.toggle('active', state.caseSensitive);
+            if (state.searchKeyword) doSearch();
+        });
+        dom.btnCancelHighlight.addEventListener('click', () => {
+            dom.searchInput.value = '';
+            clearHighlights();
+            dom.btnCancelHighlight.style.display = 'none';
+            dom.searchHint.textContent = '';
+            state.searchKeyword = '';
+        });
+    }
+
+    // ==================== 卡片折叠 ====================
+    function initCardCollapse() {
+        document.querySelectorAll('.card-header').forEach(header => {
+            header.addEventListener('click', (e) => {
+                // 不拦截复制按钮
+                if (e.target.closest('.btn-copy')) return;
+                const card = header.closest('.result-card');
+                const body = card.querySelector('.card-body');
+                const icon = header.querySelector('.card-collapse-icon');
+                body.classList.toggle('collapsed');
+                icon.classList.toggle('collapsed');
+            });
+        });
+    }
+
+    // ==================== 导出功能 ====================
+    function getDeviceType() {
+        const w = window.innerWidth;
+        if (w >= 1200) return 'PC端';
+        if (w >= 768) return '平板端';
+        return '移动端';
+    }
+
+    function getImageSource() {
+        if (!state.imageData) return '网络URL';
+        return '本地上传';
+    }
+
+    function getFormattedTime() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return now.getFullYear() +
+            pad(now.getMonth() + 1) + pad(now.getDate()) + '_' +
+            pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    }
+
+    function buildReportContent() {
+        const r = state.ocrResult;
+        const elapsed = state.requestStartTime ? ((Date.now() - state.requestStartTime) / 1000).toFixed(1) + '秒' : '未知';
+        const keywords = (r.top5Keyword || []).map((kw, i) => '第' + (i+1) + '名: ' + kw).join('；');
+        return '### OCR智能识别增强报表\n\n' +
+            '**1. 识别图片：**（已处理）\n\n' +
+            '**2. AI内容摘要：**\n' + (r.summary || '') + '\n\n' +
+            '**3. 纠错优化后全文：**\n' + (r.fixText || '') + '\n\n' +
+            '**4. 原始OCR识别文本：**\n' + (r.rawText || '') + '\n\n' +
+            '**5. 全文TOP5高频关键词：** ' + keywords + '\n\n' +
+            '**识别生成时间：** ' + new Date().toLocaleString('zh-CN') + '\n\n' +
+            '**识别耗时：** ' + elapsed + '\n\n' +
+            '**访问设备类型：** ' + getDeviceType() + '\n\n' +
+            '**图片来源方式：** ' + getImageSource() + '\n';
+    }
+
+    function exportMarkdown() {
+        if (!state.ocrResult) { showToast('请先完成OCR识别', 'error'); return; }
+        const content = buildReportContent();
+        const blob = new Blob(['﻿' + content], { type: 'text/markdown;charset=utf-8' });
+        downloadBlob(blob, 'OCR识别_' + getFormattedTime() + '.md');
+        showToast('Markdown报表导出成功', 'success');
+    }
+
+    function exportWord() {
+        if (!state.ocrResult) { showToast('请先完成OCR识别', 'error'); return; }
+        const mdContent = buildReportContent();
+        // 简易Markdown转HTML供Word打开
+        let html = mdContent
+            .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+            .replace(/^\*\*(.+?)\*\*/gm, '<strong>$1</strong>')
+            .replace(/<br>/g, '<br/>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br/>');
+        html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+            'xmlns:w="urn:schemas-microsoft-com:office:word" ' +
+            'xmlns="http://www.w3.org/TR/REC-html40">' +
+            '<head><meta charset="utf-8"><title>OCR识别报表</title></head><body>' +
+            '<p>' + html + '</p></body></html>';
+        const blob = new Blob(['﻿' + html], { type: 'application/msword;charset=utf-8' });
+        downloadBlob(blob, 'OCR识别_' + getFormattedTime() + '.doc');
+        showToast('Word报表导出成功', 'success');
+    }
+
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // ==================== 清空功能 ====================
+    function clearAll() {
+        state.imageData = null;
+        state.ocrResult = null;
+        state.searchKeyword = '';
+        state.caseSensitive = false;
+        dom.fileInput.value = '';
+        dom.imgUrlInput.value = '';
+        // 恢复上传区初始态
+        dom.uploadPrompts.style.display = '';
+        dom.uploadZonePreview.src = '';
+        dom.uploadZonePreview.style.display = 'none';
+        dom.uploadZone.classList.remove('has-image');
+        // 恢复上传控件
+        dom.tabButtons.style.display = '';
+        document.querySelector('.tab-btn[data-tab="upload"]').classList.add('active');
+        document.querySelector('.tab-btn[data-tab="url"]').classList.remove('active');
+        document.getElementById('panel-upload').classList.add('active');
+        document.getElementById('panel-url').classList.remove('active');
+        // 隐藏结果区
+        dom.contentArea.style.display = 'none';
+        dom.textSummary.textContent = '';
+        dom.textFixText.textContent = '';
+        dom.textRawText.textContent = '';
+        dom.keywordTags.innerHTML = '';
+        dom.searchInput.value = '';
+        dom.searchHint.textContent = '';
+        dom.btnCancelHighlight.style.display = 'none';
+        dom.btnCaseSensitive.classList.remove('active');
+        updateSubmitButton();
+        showToast('已清空所有内容', 'success');
+    }
+
+    // ==================== 初始化 ====================
+    function init() {
+        initTheme();
+        initTabs();
+        initUpload();
+        initCopyButtons();
+        initSearch();
+        initCardCollapse();
+
+        dom.btnSubmit.addEventListener('click', handleSubmit);
+        dom.btnClear.addEventListener('click', clearAll);
+        dom.btnExportMd.addEventListener('click', exportMarkdown);
+        dom.btnExportDoc.addEventListener('click', exportWord);
+
+        updateSubmitButton();
+
+        console.log('🚀 OCR文本识别增强工具Demo已就绪');
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
+</body>
+</html>
