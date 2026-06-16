@@ -29,8 +29,9 @@ logs/
 
 # Build distribution
 # build/.env 含密钥，真实部署前务必填入值，注意不要提交！
-#build/.env
+build/.env
 build/logs/
+build/*.jar
 
 # Temp
 *.tmp
